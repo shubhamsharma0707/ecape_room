@@ -11,7 +11,7 @@ export interface PublicBookingConfirmation extends RpcBookingPayload {
 export function enrichBooking(booking: RpcBookingPayload): PublicBookingConfirmation {
   return {
     ...booking,
-    slotLabel: getSlotDefinition(booking.slotIndex).label,
+    slotLabel: getSlotDefinition(booking.game, booking.date, booking.slotIndex).label,
     venue: GAMES[booking.game].venue,
   };
 }
@@ -35,7 +35,7 @@ export function fakeHoneypotSuccess(params: {
         game: params.game,
         date: params.date,
         slotIndex: params.slotIndex,
-        slotLabel: getSlotDefinition(params.slotIndex).label,
+        slotLabel: getSlotDefinition(params.game, params.date, params.slotIndex).label,
         venue: cfg.venue,
         teamType: params.teamType,
         teamName: params.teamName,

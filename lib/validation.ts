@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { EVENT_DATES, GAMES, SLOT, type GameKey } from "./config";
+import { EVENT_DATES, GAMES, type GameKey } from "./config";
+import { getSlotCount } from "./time";
 
 export function normalizeText(value: string): string {
   return value.trim().replace(/\s+/g, " ");
@@ -25,7 +26,17 @@ export const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export const gameSchema = z.enum(["mafia", "prison_escape"]);
 export const eventDateSchema = z.enum(EVENT_DATES);
-export const slotIndexSchema = z.number().int().min(0).max(SLOT.count - 1);
+export const slotIndexSchema = z.number().int().min(0).max(7);
+
+function addInvalidSlotIssue(game: GameKey, date: (typeof EVENT_DATES)[number], slotIndex: number, ctx: z.RefinementCtx) {
+  if (slotIndex >= getSlotCount(game, date)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["slotIndex"],
+      message: "Choose a valid slot for this game and date",
+    });
+  }
+}
 
 export const personNameSchema = z
   .string()
@@ -64,6 +75,7 @@ export const createTeamSchema = z
   })
   .superRefine((data, ctx) => {
     const cfg = GAMES[data.game as GameKey];
+    addInvalidSlotIssue(data.game as GameKey, data.date, data.slotIndex, ctx);
     const minOthers = cfg.minPreformedTeamSize - 1;
     const maxOthers = cfg.maxTeamSize - 1;
 
@@ -113,6 +125,8 @@ export const joinTeamSchema = z.object({
   name: personNameSchema,
   phone: phoneSchema,
   website: z.string().optional().default(""),
+}).superRefine((data, ctx) => {
+  addInvalidSlotIssue(data.game as GameKey, data.date, data.slotIndex, ctx);
 });
 
 export function zodIssuesToFields(issues: z.ZodIssue[]): Record<string, string> {

@@ -92,7 +92,7 @@ export function GameHero({ game }: { game: GameKey }) {
                 Teams of up to {cfg.maxTeamSize}
               </span>
               <span className="rounded-full border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs text-[var(--smoke)]">
-                50 min game + 10 min room reset
+                {game === "mafia" ? "30 min game + 10 min room reset" : "50 min game + 10 min room reset"}
               </span>
               <button
                 type="button"

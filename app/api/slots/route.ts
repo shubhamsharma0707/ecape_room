@@ -33,9 +33,13 @@ export async function GET(req: NextRequest) {
     for (const row of teamCounts) {
       const map = teamsByDate.get(row.event_date as EventDate);
       if (map) {
+        const existing = map.get(row.slot_index);
         map.set(row.slot_index, {
-          memberCount: row.member_count,
-          openToJoiners: row.open_to_joiners,
+          // Aggregate defensively so duplicate/corrupt rows can never make a
+          // populated slot look empty just because a later row overwrote it.
+          memberCount: (existing?.memberCount ?? 0) + row.member_count,
+          // Only a single team can safely accept more joiners.
+          openToJoiners: !existing && row.open_to_joiners,
         });
       }
     }

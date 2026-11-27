@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-auth";
-import { EVENT_DATES, GAMES, SLOT, type EventDate, type GameKey } from "@/lib/config";
+import { EVENT_DATES, GAMES, type EventDate, type GameKey } from "@/lib/config";
 import { fetchAdminData } from "@/lib/db";
 import { apiError, apiSuccess } from "@/lib/errors";
 import { getSlotStatus } from "@/lib/slots";
-import { getServerNow, getSlotDefinition, isSlotPast } from "@/lib/time";
+import { getServerNow, getSlotCount, getSlotDefinition, isSlotPast } from "@/lib/time";
 import { eventDateSchema, gameSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -60,12 +60,12 @@ export async function GET(req: NextRequest) {
     for (const g of gamesList) {
       const max = GAMES[g].maxTeamSize;
       for (const d of datesList) {
-        for (let slotIndex = 0; slotIndex < SLOT.count; slotIndex++) {
+        for (let slotIndex = 0; slotIndex < getSlotCount(g, d); slotIndex++) {
           const key = `${g}:${d}:${slotIndex}`;
           const team = teamMap.get(key) ?? null;
           const block = blockMap.get(key) ?? null;
           const status = getSlotStatus({
-            isPast: isSlotPast(d, slotIndex, now),
+            isPast: isSlotPast(g, d, slotIndex, now),
             isBlocked: Boolean(block),
             team: team
               ? { memberCount: team.members.length, openToJoiners: team.open_to_joiners }
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
             venue: GAMES[g].venue,
             date: d,
             slotIndex,
-            slotLabel: getSlotDefinition(slotIndex).label,
+            slotLabel: getSlotDefinition(g, d, slotIndex).label,
             status,
             blocked: Boolean(block),
             blockReason: block?.reason ?? null,

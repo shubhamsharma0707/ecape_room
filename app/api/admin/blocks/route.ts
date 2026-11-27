@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { isAdminRequestAuthenticated } from "@/lib/admin-auth";
 import { adminBlockSlot, adminUnblockSlot } from "@/lib/db";
+import { getSlotCount } from "@/lib/time";
 import { apiError, apiSuccess } from "@/lib/errors";
 import { eventDateSchema, gameSchema, slotIndexSchema, zodIssuesToFields } from "@/lib/validation";
 
@@ -12,12 +13,20 @@ const blockSchema = z.object({
   date: eventDateSchema,
   slotIndex: slotIndexSchema,
   reason: z.string().trim().max(120).optional(),
+}).superRefine((data, ctx) => {
+  if (data.slotIndex >= getSlotCount(data.game, data.date)) {
+    ctx.addIssue({ code: "custom", path: ["slotIndex"], message: "Choose a valid slot for this game and date" });
+  }
 });
 
 const unblockSchema = z.object({
   game: gameSchema,
   date: eventDateSchema,
   slotIndex: slotIndexSchema,
+}).superRefine((data, ctx) => {
+  if (data.slotIndex >= getSlotCount(data.game, data.date)) {
+    ctx.addIssue({ code: "custom", path: ["slotIndex"], message: "Choose a valid slot for this game and date" });
+  }
 });
 
 export async function POST(req: NextRequest) {

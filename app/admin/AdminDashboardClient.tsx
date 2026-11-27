@@ -404,7 +404,7 @@ export default function AdminDashboardClient() {
         ) : (
           <div className="space-y-4">
             {rows.map((row) => {
-              const slotDef = getSlotDefinition(row.slotIndex);
+              const slotDef = getSlotDefinition(row.game, row.date, row.slotIndex);
               const isOpen = row.status === "open";
 
               return (

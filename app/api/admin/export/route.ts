@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
     ];
 
     for (const team of sorted) {
-      const slotLabel = getSlotDefinition(team.slot_index).label;
+      const slotLabel = getSlotDefinition(team.game, team.event_date as EventDate, team.slot_index).label;
       for (const m of team.members) {
         lines.push(
           [

@@ -12,6 +12,16 @@ export const SLOT = {
   closeMinutesBeforeStart: 0 // booking closes when slot start time is reached
 } as const;
 
+// Mafia uses a shorter round and a 10-minute reset. The 28 Nov schedule keeps
+// the already-booked 1:00 PM reservation at its original time and skips the
+// overlapping 12:40 PM round.
+export const MAFIA_SLOT_START_MINUTES = {
+  default: [720, 760, 800, 840, 880, 920, 960, 1000],
+  "2026-11-28": [720, 780, 820, 860, 900, 940, 980],
+} as const;
+export const MAFIA_DURATION_MIN = 30;
+export const SLOT_RESET_MIN = 10;
+
 export const GAMES = {
   mafia: {
     slug: "mafia",

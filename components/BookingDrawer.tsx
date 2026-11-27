@@ -57,7 +57,7 @@ export function BookingDrawer({
   }, [slot, onClose]);
 
   const cfg = GAMES[game];
-  const def = getSlotDefinition(slot.slotIndex);
+  const def = getSlotDefinition(game, slot.date, slot.slotIndex);
   const dateLabel = formatEventDateFull(slot.date);
   const isAvailable = slot.status === "available";
   const isOpen = slot.status === "open";
@@ -134,6 +134,9 @@ export function BookingDrawer({
           <div className="flex flex-col items-center gap-3 py-4 text-center">
             <p className="text-sm font-semibold text-white">
               This slot is now <span className="uppercase">{slot.status}</span> and can no longer be booked.
+            </p>
+            <p className="text-sm text-[var(--smoke)]">
+              {slot.filled} of {slot.max} players registered for this slot.
             </p>
             <button
               type="button"

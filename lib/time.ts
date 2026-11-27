@@ -1,4 +1,14 @@
-import { EVENT_DATES, SLOT, TZ_OFFSET, type EventDate } from "./config";
+import {
+  EVENT_DATES,
+  GAMES,
+  MAFIA_DURATION_MIN,
+  MAFIA_SLOT_START_MINUTES,
+  SLOT,
+  SLOT_RESET_MIN,
+  TZ_OFFSET,
+  type EventDate,
+  type GameKey,
+} from "./config";
 
 export interface SlotDefinition {
   slotIndex: number;
@@ -23,14 +33,41 @@ function format24Hour(totalMinutes: number): string {
   return `${String(hours24).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
 }
 
-export function getSlotDefinition(slotIndex: number): SlotDefinition {
-  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= SLOT.count) {
-    throw new RangeError(`Invalid slotIndex: ${slotIndex}`);
+function getStartMinutes(game: GameKey, date: EventDate): readonly number[] {
+  if (game === "mafia") {
+    return MAFIA_SLOT_START_MINUTES[date as keyof typeof MAFIA_SLOT_START_MINUTES]
+      ?? MAFIA_SLOT_START_MINUTES.default;
   }
-  const slotStepMin = SLOT.durationMin + SLOT.bufferMin;
-  const startTotalMin = SLOT.firstStartHour * 60 + slotIndex * slotStepMin;
-  const endTotalMin = startTotalMin + SLOT.durationMin;
-  const resetTotalMin = startTotalMin + slotStepMin;
+  return Array.from({ length: SLOT.count }, (_, index) =>
+    SLOT.firstStartHour * 60 + index * (SLOT.durationMin + SLOT.bufferMin),
+  );
+}
+
+export function getSlotCount(game: GameKey, date: EventDate): number {
+  return getStartMinutes(game, date).length;
+}
+
+export function getSlotDefinition(game: GameKey, date: EventDate, slotIndex: number): SlotDefinition;
+/** Backwards-compatible Prison Escape definition for shared admin/legacy callers. */
+export function getSlotDefinition(slotIndex: number): SlotDefinition;
+export function getSlotDefinition(
+  gameOrIndex: GameKey | number,
+  dateArg?: EventDate,
+  slotIndexArg?: number,
+): SlotDefinition {
+  const legacyCall = typeof gameOrIndex === "number";
+  const game: GameKey = legacyCall ? "prison_escape" : gameOrIndex;
+  const date = legacyCall ? EVENT_DATES[0] : dateArg!;
+  const slotIndex = legacyCall ? gameOrIndex : slotIndexArg!;
+  const starts = getStartMinutes(game, date);
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= starts.length) {
+    throw new RangeError(`Invalid ${game} slotIndex ${slotIndex} for ${date}`);
+  }
+  const durationMin = game === "mafia" ? MAFIA_DURATION_MIN : SLOT.durationMin;
+  const resetMin = game === "mafia" ? SLOT_RESET_MIN : SLOT.bufferMin;
+  const startTotalMin = starts[slotIndex];
+  const endTotalMin = startTotalMin + durationMin;
+  const resetTotalMin = endTotalMin + resetMin;
 
   return {
     slotIndex,
@@ -42,25 +79,32 @@ export function getSlotDefinition(slotIndex: number): SlotDefinition {
   };
 }
 
+/** Prison Escape's unchanged 6 hourly slots, retained for existing shared UI/tests. */
 export const ALL_SLOTS: readonly SlotDefinition[] = Array.from(
   { length: SLOT.count },
   (_, idx) => getSlotDefinition(idx),
 );
 
-/**
- * Returns the exact UTC instant for a slot's start time in Asia/Kolkata (+05:30).
- * Never relies on local system timezone or `new Date("YYYY-MM-DD")`.
- */
-export function getSlotStartInstant(date: EventDate, slotIndex: number): Date {
-  const def = getSlotDefinition(slotIndex);
-  const hh = String(def.startHour24).padStart(2, "0");
-  const mm = String((SLOT.firstStartHour * 60 + slotIndex * (SLOT.durationMin + SLOT.bufferMin)) % 60).padStart(2, "0");
-  return new Date(`${date}T${hh}:${mm}:00${TZ_OFFSET}`);
+export function getSlotStartInstant(game: GameKey, date: EventDate, slotIndex: number): Date;
+/** Backwards-compatible Prison Escape start instant. */
+export function getSlotStartInstant(date: EventDate, slotIndex: number): Date;
+export function getSlotStartInstant(
+  gameOrDate: GameKey | EventDate,
+  dateOrIndex: EventDate | number,
+  slotIndexArg?: number,
+): Date {
+  const legacyCall = typeof dateOrIndex === "number";
+  const game: GameKey = legacyCall ? "prison_escape" : gameOrDate as GameKey;
+  const date = legacyCall ? gameOrDate as EventDate : dateOrIndex as EventDate;
+  const slotIndex = legacyCall ? dateOrIndex : slotIndexArg!;
+  const def = getSlotDefinition(game, date, slotIndex);
+  return new Date(`${date}T${def.startTime24}:00${TZ_OFFSET}`);
 }
 
-export function getSlotCloseInstant(date: EventDate, slotIndex: number): Date {
-  const start = getSlotStartInstant(date, slotIndex);
-  return new Date(start.getTime() - SLOT.closeMinutesBeforeStart * 60_000);
+export function getSlotCloseInstant(game: GameKey, date: EventDate, slotIndex: number): Date {
+  return new Date(
+    getSlotStartInstant(game, date, slotIndex).getTime() - SLOT.closeMinutesBeforeStart * 60_000,
+  );
 }
 
 export function getServerNow(): Date {
@@ -74,14 +118,35 @@ export function getServerNow(): Date {
   return new Date();
 }
 
-export function isSlotPast(date: EventDate, slotIndex: number, now: Date = getServerNow()): boolean {
-  const closeAt = getSlotCloseInstant(date, slotIndex);
-  return now.getTime() >= closeAt.getTime();
+export function isSlotPast(game: GameKey, date: EventDate, slotIndex: number, now?: Date): boolean;
+/** Backwards-compatible Prison Escape check. */
+export function isSlotPast(date: EventDate, slotIndex: number, now?: Date): boolean;
+export function isSlotPast(
+  gameOrDate: GameKey | EventDate,
+  dateOrIndex: EventDate | number,
+  indexOrNow?: number | Date,
+  nowArg?: Date,
+): boolean {
+  const legacyCall = typeof dateOrIndex === "number";
+  const game: GameKey = legacyCall ? "prison_escape" : gameOrDate as GameKey;
+  const date = legacyCall ? gameOrDate as EventDate : dateOrIndex as EventDate;
+  const slotIndex = legacyCall ? dateOrIndex : indexOrNow as number;
+  const now = legacyCall
+    ? (indexOrNow instanceof Date ? indexOrNow : getServerNow())
+    : (nowArg ?? getServerNow());
+  return now.getTime() >= getSlotCloseInstant(game, date, slotIndex).getTime();
 }
 
-export function getDefaultEventDate(now: Date = new Date()): EventDate {
+export function getDefaultEventDate(game: GameKey, now?: Date): EventDate;
+/** Backwards-compatible Prison Escape default date. */
+export function getDefaultEventDate(now?: Date): EventDate;
+export function getDefaultEventDate(gameOrNow: GameKey | Date = new Date(), nowArg?: Date): EventDate {
+  const legacyCall = gameOrNow instanceof Date;
+  const game: GameKey = legacyCall ? "prison_escape" : gameOrNow;
+  const now = legacyCall ? gameOrNow : nowArg ?? new Date();
   for (const date of EVENT_DATES) {
-    if (!isSlotPast(date, SLOT.count - 1, now)) {
+    const lastSlot = getSlotCount(game, date) - 1;
+    if (!isSlotPast(game, date, lastSlot, now)) {
       return date;
     }
   }

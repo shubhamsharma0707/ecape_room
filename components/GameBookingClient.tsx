@@ -22,7 +22,7 @@ export function GameBookingClient({ game }: { game: GameKey }) {
   const theme = cfg.theme;
 
   const [days, setDays] = useState<SlotsApiDay[] | null>(null);
-  const [selectedDate, setSelectedDate] = useState<EventDate>(() => getDefaultEventDate());
+  const [selectedDate, setSelectedDate] = useState<EventDate>(() => getDefaultEventDate(game));
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
@@ -51,7 +51,7 @@ export function GameBookingClient({ game }: { game: GameKey }) {
       setDays(json.days);
       setFetchError(null);
       if (isInitial && json.serverTime) {
-        setSelectedDate(getDefaultEventDate(new Date(json.serverTime)));
+        setSelectedDate(getDefaultEventDate(game, new Date(json.serverTime)));
       }
     } catch {
       setFetchError("Could not load slot availability. Please try again.");

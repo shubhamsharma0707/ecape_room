@@ -1,5 +1,5 @@
-import { GAMES, SLOT, type EventDate, type GameKey } from "./config";
-import { isSlotPast } from "./time";
+import { GAMES, type EventDate, type GameKey } from "./config";
+import { getSlotCount, isSlotPast } from "./time";
 
 export type SlotStatus = "closed" | "available" | "open" | "booked" | "full";
 
@@ -49,10 +49,10 @@ export function buildPublicDaySlots(params: {
   const max = GAMES[game].maxTeamSize;
 
   const slots: PublicSlotState[] = [];
-  for (let slotIndex = 0; slotIndex < SLOT.count; slotIndex++) {
+  for (let slotIndex = 0; slotIndex < getSlotCount(game, date); slotIndex++) {
     const team = teamsBySlot.get(slotIndex) ?? null;
     const isBlocked = blockedSlots.has(slotIndex);
-    const past = isSlotPast(date, slotIndex, now);
+    const past = isSlotPast(game, date, slotIndex, now);
     const status = getSlotStatus({
       isPast: past,
       isBlocked,

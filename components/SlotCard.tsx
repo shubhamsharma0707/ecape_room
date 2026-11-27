@@ -22,7 +22,8 @@ export function SlotCard({
   theme: "mafia" | "prison";
   onSelect: (slot: PublicSlotState) => void;
 }) {
-  const def = getSlotDefinition(slot.slotIndex);
+  const game = theme === "mafia" ? "mafia" : "prison_escape";
+  const def = getSlotDefinition(game, slot.date, slot.slotIndex);
   const clickable = slot.status === "available" || slot.status === "open";
 
   const statusText = (() => {
@@ -41,8 +42,10 @@ export function SlotCard({
   })();
 
   const ariaLabel = clickable
-    ? `${def.label}, ${statusText}, select to book`
-    : `${def.label}, ${statusText}`;
+    ? `${def.label}, ${statusText}, ${slot.filled} of ${slot.max} players registered, select to book`
+    : `${def.label}, ${statusText}, ${slot.filled} of ${slot.max} players registered`;
+
+  const occupancyText = `${slot.filled}/${slot.max} players registered`;
 
   if (theme === "mafia") {
     const stamp = (() => {
@@ -123,6 +126,13 @@ export function SlotCard({
             {slot.status === "closed" && <Clock className="h-3.5 w-3.5 text-[#CFC7BF]" aria-hidden="true" />}
             <span>{statusText}</span>
           </div>
+
+          <p className="text-[11px] font-medium opacity-80">
+            {occupancyText}
+            {slot.filled < slot.max && slot.status !== "booked" && slot.status !== "closed" && (
+              <span> · {slot.max - slot.filled} seat{slot.max - slot.filled === 1 ? "" : "s"} left</span>
+            )}
+          </p>
 
           {slot.status === "open" && (
             <div className="flex items-center gap-1" aria-hidden="true">
@@ -212,6 +222,13 @@ export function SlotCard({
           {slot.status === "closed" && <Clock className="h-3.5 w-3.5 text-[#9D978C]" aria-hidden="true" />}
           <span>{statusText}</span>
         </div>
+
+        <p className="text-[11px] font-medium text-[#D6CEBF]/80">
+          {occupancyText}
+          {slot.filled < slot.max && slot.status !== "booked" && slot.status !== "closed" && (
+            <span> · {slot.max - slot.filled} seat{slot.max - slot.filled === 1 ? "" : "s"} left</span>
+          )}
+        </p>
 
         {slot.status === "open" && (
           <div className="flex items-center gap-1.5" aria-hidden="true">
