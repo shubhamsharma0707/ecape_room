@@ -89,7 +89,9 @@ export function GameHero({ game }: { game: GameKey }) {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--amber)]/50 bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--parchment)]">
                 <Users className="h-3.5 w-3.5 text-[var(--amber)]" aria-hidden="true" />
-                Teams of up to {cfg.maxTeamSize}
+                {cfg.minPreformedTeamSize > 2
+                  ? `Teams of ${cfg.minPreformedTeamSize}–${cfg.maxTeamSize}`
+                  : `Teams of up to ${cfg.maxTeamSize}`}
               </span>
               <span className="rounded-full border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs text-[var(--smoke)]">
                 {game === "mafia" ? "30 min game + 10 min room reset" : "50 min game + 10 min room reset"}
@@ -150,7 +152,9 @@ export function GameHero({ game }: { game: GameKey }) {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--gold)]/60 bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--cream)]">
                 <Users className="h-3.5 w-3.5 text-[var(--gold)]" aria-hidden="true" />
-                Teams of up to {cfg.maxTeamSize}
+                {cfg.minPreformedTeamSize > 2
+                  ? `Teams of ${cfg.minPreformedTeamSize}–${cfg.maxTeamSize}`
+                  : `Teams of up to ${cfg.maxTeamSize}`}
               </span>
               <span className="rounded-sm border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs text-[var(--smoke)]">
                 50 min game + 10 min room reset
