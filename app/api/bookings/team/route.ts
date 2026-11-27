@@ -5,6 +5,7 @@ import { rpcCreatePreformedTeam } from "@/lib/db";
 import { apiError } from "@/lib/errors";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import { getServerNow } from "@/lib/time";
+import { logDatabaseFailure } from "@/lib/safe-db-error";
 import { createTeamSchema, gameSchema, zodIssuesToFields } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,8 @@ export async function POST(req: NextRequest) {
       now: getServerNow(),
     });
     return mapRpcResultToResponse(result, data.game);
-  } catch {
+  } catch (error) {
+    logDatabaseFailure("create_preformed_team", error);
     return apiError("SERVER_ERROR", "Could not complete booking. Please try again.");
   }
 }
