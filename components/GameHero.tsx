@@ -145,7 +145,7 @@ export function GameHero({ game }: { game: GameKey }) {
               </div>
               <div className="flex items-center justify-center gap-2 py-2.5">
                 <Clock className="h-4 w-4 text-[var(--gold)]" aria-hidden="true" />
-                <span>Timings: 12:00 PM – 5:30 PM</span>
+                <span>Timings: 12:00 PM – 5:50 PM</span>
               </div>
             </div>
 

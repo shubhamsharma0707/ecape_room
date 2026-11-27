@@ -12,11 +12,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const rl = checkRateLimit({
-    key: `booking:${ip}`,
-    limit: 10,
-    windowMs: 60_000,
-  });
+  let rl: Awaited<ReturnType<typeof checkRateLimit>>;
+  try {
+    rl = await checkRateLimit({
+      key: `booking:${ip}`,
+      limit: 10,
+      windowMs: 60_000,
+    });
+  } catch {
+    return apiError("SERVER_ERROR", "Could not verify request limits. Please try again.");
+  }
   if (!rl.allowed) {
     return apiError(
       "RATE_LIMITED",

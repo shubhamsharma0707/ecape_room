@@ -106,6 +106,26 @@ export async function closeDbConnections(): Promise<void> {
   }
 }
 
+export async function consumeRateLimitBucket(params: {
+  bucketHash: string;
+  limit: number;
+  windowMs: number;
+}): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const { data, error } = await getSupabase().rpc("consume_rate_limit", {
+    p_bucket_hash: params.bucketHash,
+    p_limit: params.limit,
+    p_window_ms: params.windowMs,
+  });
+  if (error) throw error;
+  if (!data || typeof data.allowed !== "boolean") {
+    throw new Error("Rate limit function returned an invalid response");
+  }
+  return {
+    allowed: data.allowed,
+    retryAfterSec: Number(data.retryAfterSec) || 0,
+  };
+}
+
 export async function fetchPublicSlotAggregates(game: GameKey): Promise<{
   teamCounts: Array<{ event_date: string; slot_index: number; open_to_joiners: boolean; member_count: number }>;
   blockedSlots: Array<{ event_date: string; slot_index: number }>;

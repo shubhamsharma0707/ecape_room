@@ -18,11 +18,16 @@ const loginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const rl = checkRateLimit({
-    key: `admin-login:${ip}`,
-    limit: 5,
-    windowMs: 60_000,
-  });
+  let rl: Awaited<ReturnType<typeof checkRateLimit>>;
+  try {
+    rl = await checkRateLimit({
+      key: `admin-login:${ip}`,
+      limit: 5,
+      windowMs: 60_000,
+    });
+  } catch {
+    return apiError("SERVER_ERROR", "Could not verify request limits. Please try again.");
+  }
   if (!rl.allowed) {
     return apiError(
       "RATE_LIMITED",

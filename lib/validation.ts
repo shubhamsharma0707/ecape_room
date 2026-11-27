@@ -92,22 +92,6 @@ export const createTeamSchema = z
         message: `Maximum ${maxOthers} other members allowed for ${cfg.name}`,
       });
     }
-
-    const seen = new Set<string>();
-    seen.add(data.leaderName.toLowerCase());
-
-    data.memberNames.forEach((name, idx) => {
-      const lower = name.toLowerCase();
-      if (seen.has(lower)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["memberNames", idx],
-          message: "Duplicate name in team",
-        });
-      } else {
-        seen.add(lower);
-      }
-    });
   })
   .transform((data) => {
     const cfg = GAMES[data.game as GameKey];
