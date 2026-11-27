@@ -200,6 +200,50 @@ export function LandingClient() {
             </div>
           </section>
         </div>
+
+        <section
+          aria-labelledby="rang-raag-title"
+          className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(201,162,75,0.10),transparent_60%)] px-5 py-12 sm:py-16"
+        >
+          <div className="mx-auto grid max-w-5xl items-center gap-8 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-12">
+            <div className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-[#D8B88A]/35 bg-[#F4E3C7] shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+              <Image
+                src="/posters/rang-raag-rest.jpeg"
+                alt="Rang, Raag & Rest poster: 12 PM to 5 PM at A 402, Faculty Lounge"
+                width={960}
+                height={1280}
+                sizes="(max-width: 640px) 90vw, 360px"
+                className="h-auto w-full"
+              />
+            </div>
+
+            <div className="mx-auto max-w-lg text-center sm:mx-0 sm:text-left">
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#C9A24B]">
+                Also happening
+              </p>
+              <h2
+                id="rang-raag-title"
+                className="mt-3 text-3xl font-black text-[#F1E4CB] sm:text-4xl"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Rang, Raag &amp; Rest
+              </h2>
+              <p className="mt-3 text-sm leading-6 text-[#A8A296] sm:text-base">
+                Take a break and enjoy the music. See the event poster for details.
+              </p>
+              <dl className="mt-6 space-y-3 border-y border-[#C9A24B]/25 py-5 text-sm text-[#EAD8B0] sm:text-base">
+                <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+                  <dt className="font-semibold text-[#C9A24B]">Time</dt>
+                  <dd>12 PM – 5 PM</dd>
+                </div>
+                <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+                  <dt className="font-semibold text-[#C9A24B]">Venue</dt>
+                  <dd>A 402, Faculty Lounge</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
       </main>
 
       {lightbox && (
