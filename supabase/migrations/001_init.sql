@@ -91,7 +91,9 @@ language plpgsql
 as $$
 declare
   v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  v_bytes bytea := gen_random_bytes(6);
+  -- Use PostgreSQL's built-in UUID generator so this works even when pgcrypto
+  -- is installed outside the SECURITY DEFINER function's restricted search_path.
+  v_bytes bytea := decode(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 'hex');
   v_code text := '';
   v_idx int;
 begin
