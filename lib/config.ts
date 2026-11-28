@@ -25,7 +25,7 @@ export const GAMES = {
     name: "Mafia",
     tagline: "Trust no one. Suspect everyone.",
     venue: "C-011",
-    maxTeamSize: 7,
+    maxTeamSize: 11,
     minPreformedTeamSize: 6,
     theme: "mafia",
   },
@@ -34,7 +34,7 @@ export const GAMES = {
     name: "Prison Escape",
     tagline: "Can you break out?",        // placeholder, not on the poster; organizers may edit
     venue: "A-401",
-    maxTeamSize: 3,
+    maxTeamSize: 9,
     minPreformedTeamSize: 2,
     theme: "prison",
   },

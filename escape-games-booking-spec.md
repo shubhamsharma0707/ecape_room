@@ -23,7 +23,7 @@ Rules for you:
 |---|---|
 | Organizers | Damru × Sannidhyam |
 | Event dates | **28 Nov 2026** and **29 Nov 2026** |
-| Games | **Mafia** (venue **C-011**, max **7** players) and **Prison Escape** (venue **A-401**, max **3** players) |
+| Games | **Mafia** (venue **C-011**, 6–11 players) and **Prison Escape** (venue **A-401**, 2–9 players) |
 | Poster timing | 12:00 PM – 5:30 PM printed; the confirmed last slot is **5:00–5:50 PM** (organizer decision, see section 18) |
 | Slot length | 50 minutes game + 10 minutes cleaning/reset |
 | Slots per day per game | 6 → 12:00, 1:00, 2:00, 3:00, 4:00, 5:00 |
@@ -34,7 +34,7 @@ Rules for you:
 ### Core model (important, read twice)
 
 - **One slot = one room = one team** for that game. Each (game, date, slot) holds **at most one team**.
-- A team has **up to `maxTeamSize` players** (**7 for Mafia**, 3 for Prison Escape).
+- A team has **up to `maxTeamSize` players** (**11 for Mafia**, 9 for Prison Escape).
 - A student booking a slot chooses one of two paths:
   - **A. "I have a team"**: they register a complete team and claim the slot (only possible when the slot is empty).
   - **B. "I want to join a team"**: they register alone. The **first** solo person in an empty slot creates an *open team*. Every next solo person who picks that slot is **automatically added to that same team** until it is full.
@@ -196,8 +196,8 @@ export const GAMES = {
     name: "Mafia",
     tagline: "Trust no one. Suspect everyone.",
     venue: "C-011",
-    maxTeamSize: 7,
-    minPreformedTeamSize: 2,
+    maxTeamSize: 11,
+    minPreformedTeamSize: 6,
     theme: "mafia",
   },
   prison_escape: {
@@ -205,7 +205,7 @@ export const GAMES = {
     name: "Prison Escape",
     tagline: "Can you break out?",        // placeholder, not on the poster; organizers may edit
     venue: "A-401",
-    maxTeamSize: 3,
+    maxTeamSize: 9,
     minPreformedTeamSize: 2,
     theme: "prison",
   },
@@ -244,7 +244,7 @@ Derived from DB state; one function `getSlotStatus()` used by both the public AP
 |---|---|---|---|
 | `closed` | slot start time has passed, **or** the slot is in `blocked_slots` | "Closed" (greyed) | No |
 | `available` | no team exists in the slot | "Available" | Yes → both options |
-| `open` | team exists, members < max, and `open_to_joiners = true` | "Open: 2/7 joined" (Mafia) / "Open: 2/3 joined" (Prison Escape) | Yes → **only** "Join this team" |
+| `open` | team exists, members < max, and `open_to_joiners = true` | "Open: 2/11 joined" (Mafia) / "Open: 2/9 joined" (Prison Escape) | Yes → **only** "Join this team" |
 | `booked` | team exists, members < max, `open_to_joiners = false` | "Booked" | No |
 | `full` | team exists, members = max | "Full" | No |
 
@@ -323,8 +323,8 @@ create table members (
 
   -- hard capacity limit per game, enforced in the DB
   check (
-    (game = 'mafia'         and position between 1 and 7) or
-    (game = 'prison_escape' and position between 1 and 3)
+    (game = 'mafia'         and position between 1 and 11) or
+    (game = 'prison_escape' and position between 1 and 9)
   ),
 
   -- leader/solo must have a valid phone; plain members must not
@@ -403,7 +403,7 @@ Implement as **Postgres functions called via `supabase.rpc()`**, or as server-si
 ### 8.3 Concurrency guarantees (must hold)
 
 - 10 simultaneous "create team" requests on one empty slot → **exactly 1** succeeds, 9 get `SLOT_TAKEN`.
-- N simultaneous "join" requests on one Mafia slot → **exactly 7** succeed (positions 1-7), the rest get `SLOT_FULL`. For Prison Escape → **exactly 3**.
+- N simultaneous "join" requests on one Mafia slot → **exactly 11** succeed (positions 1-11), the rest get `SLOT_FULL`. For Prison Escape → **exactly 9**.
 - A "create team" racing a "join" on an empty slot → exactly one creates the team; the loser either gets `SLOT_TAKEN` (team creator lost), or is added as a joiner if the team is open, or gets `SLOT_CLOSED_TO_JOINERS`.
 
 ---
@@ -435,10 +435,10 @@ All responses are JSON. All write endpoints are `POST` with `Content-Type: appli
   "ok": true,
   "serverTime": "2026-11-28T06:14:00.000Z",
   "game": "mafia",
-  "maxTeamSize": 7,
+  "maxTeamSize": 11,
   "days": [
     { "date": "2026-11-28", "slots": [
-      { "slotIndex": 0, "status": "open", "filled": 2, "max": 7 },
+      { "slotIndex": 0, "status": "open", "filled": 2, "max": 11 },
       { "slotIndex": 1, "status": "available", "filled": 0, "max": 7 }
     ]}
   ]
@@ -499,14 +499,14 @@ Success `201` (or `200` with `alreadyBooked: true`), same `booking` shape; `team
 ### 10.3 Game page `/mafia` and `/prison-escape`
 Rendered by one shared component, themed through `data-theme`.
 
-1. **Hero:** title, tagline, three info rows (Date: 28-29 Nov 2026 · Venue · Timings 12:00 PM – 5:30 PM as on the poster), team-size chip ("Teams of up to 7" on Mafia, "up to 3" on Prison Escape), note "50 min game + 10 min room reset".
+1. **Hero:** title, tagline, three info rows (Date: 28-29 Nov 2026 · Venue · Timings 12:00 PM – 5:30 PM as on the poster), team-size chip ("Teams of up to 11" on Mafia, "up to 9" on Prison Escape), note "50 min game + 10 min room reset".
 2. **How it works** (3 short steps): Pick a slot → Choose "I have a team" or "Join a team" → Get your booking code.
 3. **Day tabs:** `28 Nov` | `29 Nov` (default = first date not yet fully past).
-4. **Slot grid:** 6 cards (2 columns on mobile, 3 on desktop). Each card shows time range, status label, and for `open` slots a seat indicator ("2/7" on Mafia or "2/3" on Prison Escape, with filled dots).
+4. **Slot grid:** 6 cards (2 columns on mobile, 3 on desktop). Each card shows time range, status label, and for `open` slots a seat indicator against 11 (Mafia) or 9 (Prison Escape), with filled dots.
 5. **Booking drawer / modal** (bottom sheet on mobile, centred modal on desktop) opens on click of a clickable slot:
    - Header: game, date, time, venue.
    - **Slot `available`** → two big choices: **"I have a team"** and **"I want to join a team"**.
-   - **Slot `open`** → only **"Join this team (2/7 joined)"**; the "I have a team" choice is shown disabled with the text "A team is already forming in this slot".
+   - **Slot `open`** → only **"Join this team"**; the "I have a team" choice is shown disabled with the text "A team is already forming in this slot".
    - Selecting a choice shows the matching form (section 11).
    - Submit button shows a spinner and is **disabled while the request is in flight** (prevents double submit).
 6. **Confirmation screen** (inside the drawer, not a new URL): big success state, booking code, game, date, time range, venue, team name, seats filled "x of max", and the line "Take a screenshot of this screen." Buttons: "Done" and "Book another slot".
@@ -559,7 +559,7 @@ Validate on the client (instant feedback) **and** on the server (authoritative) 
 1. Team name
 2. Leader name
 3. Leader phone number
-4. Other team members: a dynamic list of **name-only** inputs; "+ Add member" and "remove" buttons. Number of inputs is capped at `maxTeamSize - 1` (Mafia 6, Prison Escape 2). A live counter shows "Team size: 3 / 7" (Mafia) or "2 / 3" (Prison Escape).
+4. Other team members: a dynamic list of **name-only** inputs; "+ Add member" and "remove" buttons. Number of inputs is capped at `maxTeamSize - 1` (Mafia 10, Prison Escape 8). A live counter shows the current team size against 11 (Mafia) or 9 (Prison Escape).
 5. Checkbox "Let other players join our empty seats", only visible if team size < max, default unchecked.
 6. Submit: "Confirm booking".
 
@@ -644,11 +644,11 @@ Purpose: organizers see who is coming and fix problems. **Keep it simple.**
 **Functional**
 1. Landing shows both games; each link opens the correct themed page.
 2. Each game page shows 2 days × 6 slots with the exact labels from section 4.
-3. Mafia page shows venue C-011 and "up to 7"; Prison Escape shows A-401 and "up to 3".
+3. Mafia page shows venue C-011 and "up to 11"; Prison Escape shows A-401 and "up to 9".
 4. Path A with valid data creates the booking and shows a 6-character code; the slot becomes `booked` (checkbox off) or `open` (checkbox on) or `full` (team at max).
 5. Path A is impossible on a non-empty slot (UI blocks, server returns `SLOT_TAKEN`).
-6. Path B on an empty slot creates an open team; the second joiner on that slot is added to the same team; the grid shows `2/7` (Mafia) or `2/3` (Prison Escape).
-7. Mafia fills at exactly 7 joiners; Prison Escape at exactly 3; the next attempt returns `SLOT_FULL`.
+6. Path B on an empty slot creates an open team; the second joiner on that slot is added to the same team; the grid uses capacities of 11 (Mafia) and 9 (Prison Escape).
+7. Mafia fills at exactly 11 joiners; Prison Escape at exactly 9; the next attempt returns `SLOT_FULL`.
 8. A pre-formed team with the "open seats" box ticked accepts solo joiners up to max; with the box unticked it rejects them with `SLOT_CLOSED_TO_JOINERS`.
 9. Duplicate phone in the same game → `PHONE_ALREADY_BOOKED_GAME`; same date+slot across games → `PHONE_TIME_CONFLICT`; same phone retried on the same slot → `alreadyBooked: true`, no duplicate row.
 10. Validation: invalid phone, 1-character name, duplicate member names, too many members, bad date/slot, all rejected with correct messages on both client and server.
@@ -656,7 +656,7 @@ Purpose: organizers see who is coming and fix problems. **Keep it simple.**
 
 **Concurrency (script with parallel requests)**
 12. 10 parallel Path A requests (different phones) on one empty slot → exactly 1 `201`, 9 × `SLOT_TAKEN`.
-13. 15 parallel join requests (different phones) on one empty Mafia slot → exactly 7 succeed, 8 × `SLOT_FULL`; 10 parallel on a Prison Escape slot → exactly 3 succeed, 7 × `SLOT_FULL`.
+13. 15 parallel join requests (different phones) on one empty Mafia slot → exactly 11 succeed, 4 × `SLOT_FULL`; 12 parallel on a Prison Escape slot → exactly 9 succeed, 3 × `SLOT_FULL`.
 14. DB inspection after tests: no team has more members than its max, no duplicate `(team_id, position)`, no phone appears twice per game.
 
 **Time**
@@ -691,13 +691,13 @@ Purpose: organizers see who is coming and fix problems. **Keep it simple.**
 **Confirmed by organizers (do not change):**
 1. **Last slot is 5:00–5:50 PM.** Build all 6 slots per day (12, 1, 2, 3, 4, 5). The poster's "5:30 PM" is just the printed end time.
 2. **One team per slot** for each game (one room, one team).
-3. **Team size limits: Mafia = 7 players, Prison Escape = 3 players.**
-4. **Full team books the whole slot.** If a team registers with the maximum number of players (7 for Mafia, 3 for Prison Escape), the slot immediately becomes `full` and nobody else can join it.
+3. **Team size limits: Mafia = 6–11 players, Prison Escape = 2–9 players.**
+4. **Full team books the whole slot.** If a team registers with the maximum number of players (11 for Mafia, 9 for Prison Escape), the slot immediately becomes `full` and nobody else can join it.
 5. **Solo joiners must give a phone number** (required for every solo joiner).
 6. **One slot per phone number per game, but the same number may book both games.** A number can hold one Mafia slot and one Prison Escape slot. The only extra block is physical: the same number cannot hold both games at the *same date and time* (`PHONE_TIME_CONFLICT`).
 
 **Defaults the builder should implement (kept configurable):**
-- **Minimum pre-formed team size:** 2 (leader + at least 1 member). Change `minPreformedTeamSize` if needed.
+- **Minimum pre-formed team size:** 6 for Mafia and 2 for Prison Escape, including the leader.
 - **Partial teams and solo joiners:** a team below max stays closed to outsiders **unless** the leader ticks "Let other players join our empty seats".
 - **Cancellations:** v1 has admin-only cancellation. Student self-cancel (booking code + phone) can be a v2 add-on.
 - **Prison Escape tagline:** the poster has none. "Can you break out?" is a placeholder.
