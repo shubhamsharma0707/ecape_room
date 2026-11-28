@@ -38,8 +38,8 @@ export async function GET(req: NextRequest) {
           // Aggregate defensively so duplicate/corrupt rows can never make a
           // populated slot look empty just because a later row overwrote it.
           memberCount: (existing?.memberCount ?? 0) + row.member_count,
-          // Only a single team can safely accept more joiners.
-          openToJoiners: !existing && row.open_to_joiners,
+          openToJoiners:
+            (existing?.memberCount ?? 0) + row.member_count < GAMES[game].maxTeamSize,
         });
       }
     }

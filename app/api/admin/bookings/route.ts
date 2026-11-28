@@ -68,7 +68,10 @@ export async function GET(req: NextRequest) {
             isPast: isSlotPast(g, d, slotIndex, now),
             isBlocked: Boolean(block),
             team: team
-              ? { memberCount: team.members.length, openToJoiners: team.open_to_joiners }
+              ? {
+                  memberCount: team.members.length,
+                  openToJoiners: team.members.length < max,
+                }
               : null,
             maxTeamSize: max,
           });
@@ -88,7 +91,7 @@ export async function GET(req: NextRequest) {
                   id: team.id,
                   teamName: team.team_name,
                   teamType: team.team_type,
-                  openToJoiners: team.open_to_joiners,
+                  openToJoiners: team.members.length < max,
                   bookingCode: team.booking_code,
                   createdAt: team.created_at,
                   members: team.members,
@@ -102,7 +105,7 @@ export async function GET(req: NextRequest) {
     const totalTeams = teams.length;
     const totalPlayers = teams.reduce((sum, t) => sum + t.members.length, 0);
     const openTeams = teams.filter(
-      (t) => t.open_to_joiners && t.members.length < GAMES[t.game].maxTeamSize,
+      (t) => t.members.length < GAMES[t.game].maxTeamSize,
     ).length;
 
     return apiSuccess({

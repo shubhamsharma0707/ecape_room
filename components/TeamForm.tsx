@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import type { PublicBookingConfirmation } from "@/lib/booking-response";
-import { GAMES, RULES, type EventDate, type GameKey } from "@/lib/config";
+import { GAMES, type EventDate, type GameKey } from "@/lib/config";
 import { createTeamSchema, zodIssuesToFields } from "@/lib/validation";
 
 export function TeamForm({
@@ -29,7 +29,6 @@ export function TeamForm({
   const [leaderName, setLeaderName] = useState("");
   const [leaderPhone, setLeaderPhone] = useState("");
   const [memberNames, setMemberNames] = useState<string[]>(() => Array(minOthers).fill(""));
-  const [openToJoiners, setOpenToJoiners] = useState(false);
   const [website, setWebsite] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,7 +60,6 @@ export function TeamForm({
       leaderName,
       leaderPhone,
       memberNames,
-      openToJoiners: isFull ? false : openToJoiners,
       website,
     };
 
@@ -268,16 +266,10 @@ export function TeamForm({
         )}
       </div>
 
-      {RULES.allowPartialTeamsToOpenSeats && !isFull && (
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-md border border-white/15 bg-black/25 px-3 py-2 text-xs text-white sm:text-sm">
-          <input
-            type="checkbox"
-            checked={openToJoiners}
-            onChange={(e) => setOpenToJoiners(e.target.checked)}
-            className="h-4 w-4 accent-[var(--blood)]"
-          />
-          <span>Let other players join our empty seats</span>
-        </label>
+      {!isFull && (
+        <p className="rounded-md border border-white/10 bg-black/20 px-3 py-2 text-xs text-white/75 sm:text-sm">
+          Other players can join this team until it reaches {cfg.maxTeamSize} players.
+        </p>
       )}
 
       <button

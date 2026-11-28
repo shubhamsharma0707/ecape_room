@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
       leaderName: data.leaderName,
       leaderPhone: data.leaderPhone,
       memberNames: data.memberNames,
-      openToJoiners: data.openToJoiners,
+      // Teams stay joinable until their configured capacity is reached.
+      openToJoiners: true,
       now: getServerNow(),
     });
     return mapRpcResultToResponse(result, data.game);

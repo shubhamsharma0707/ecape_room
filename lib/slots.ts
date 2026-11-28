@@ -32,10 +32,9 @@ export function getSlotStatus(params: {
   if (team.memberCount >= maxTeamSize) {
     return "full";
   }
-  if (team.openToJoiners) {
-    return "open";
-  }
-  return "booked";
+  // Every team with remaining capacity accepts joiners, including existing
+  // bookings that were created while the old opt-in flag was disabled.
+  return "open";
 }
 
 export function buildPublicDaySlots(params: {

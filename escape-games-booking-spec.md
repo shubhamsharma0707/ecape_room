@@ -214,7 +214,6 @@ export const GAMES = {
 export const RULES = {
   onePhonePerGame: true,        // a phone number may hold only ONE slot per game, but may book BOTH games (one slot in each)
   noPhoneTimeOverlap: true,     // the same phone cannot be in two games at the same date+slot
-  allowPartialTeamsToOpenSeats: true, // show the "open remaining seats" checkbox
 };
 ```
 
@@ -244,8 +243,8 @@ Derived from DB state; one function `getSlotStatus()` used by both the public AP
 |---|---|---|---|
 | `closed` | slot start time has passed, **or** the slot is in `blocked_slots` | "Closed" (greyed) | No |
 | `available` | no team exists in the slot | "Available" | Yes → both options |
-| `open` | team exists, members < max, and `open_to_joiners = true` | "Open: 2/11 joined" (Mafia) / "Open: 2/9 joined" (Prison Escape) | Yes → **only** "Join this team" |
-| `booked` | team exists, members < max, `open_to_joiners = false` | "Booked" | No |
+| `open` | team exists and members < max | "Open: {filled}/{max} joined" | Yes → **only** "Join this team" |
+| `booked` | retained for compatibility; current under-capacity teams are joinable | — | No |
 | `full` | team exists, members = max | "Full" | No |
 
 Public API returns for each slot **only**: `{ date, slotIndex, status, filled, max }`. No names, phones, team names, or codes.
@@ -258,7 +257,7 @@ Public API returns for each slot **only**: `{ date, slotIndex, status, filled, m
 1. Allowed **only if the slot status is `available`**.
 2. Required inputs: team name, leader name, leader phone, **other members' names** (names only, no phones).
 3. Total team size = 1 (leader) + number of other members. Must satisfy `minPreformedTeamSize ≤ total ≤ maxTeamSize`.
-4. If total < max, show the checkbox **"Let other players join our empty seats"** (default **unchecked**). Checked → `open_to_joiners = true` and the slot becomes `open` for solo joiners. Unchecked → slot becomes `booked`. If total = max, the slot is `full`.
+4. If total < max, show a note that other players can join until the team is full. Every non-full team is joinable. If total = max, the slot is `full`.
 
 ### Path B: "I want to join a team"
 1. Allowed when slot status is `available` or `open`.
@@ -384,7 +383,7 @@ Implement as **Postgres functions called via `supabase.rpc()`**, or as server-si
    - No row returned → the slot was taken by someone else → error `SLOT_TAKEN`.
 4. Insert the leader at position 1 (`role='leader'`) and the other members at positions 2..n (`role='member'`, phone null).
 5. If a phone unique index fires → roll back the whole transaction and return `PHONE_ALREADY_BOOKED_GAME` or `PHONE_TIME_CONFLICT`.
-6. `open_to_joiners` is stored as `true` only if total < max **and** the checkbox was ticked; otherwise `false`.
+6. New pre-formed teams below max are stored as joinable. Legacy `open_to_joiners = false` values do not block joining.
 7. Return booking summary (code, game, date, slot, team name, filled, max).
 
 ### 8.2 `join_open_team(game, date, slotIndex, name, phone)`
@@ -394,7 +393,7 @@ Implement as **Postgres functions called via `supabase.rpc()`**, or as server-si
 3. Try to **create** the open team: `INSERT INTO teams (team_type='solo_pool', team_name='Open Team', open_to_joiners=true, ...) ON CONFLICT DO NOTHING RETURNING id`.
    - Row returned → insert this person at **position 1** (`role='solo'`) → done.
 4. Otherwise `SELECT ... FROM teams WHERE game=? AND event_date=? AND slot_index=? FOR UPDATE` (row lock).
-   - `open_to_joiners = false` → error `SLOT_CLOSED_TO_JOINERS`.
+   - Existing teams accept joiners until max capacity, regardless of the legacy `open_to_joiners` value.
 5. Count current members. If `count >= max` → error `SLOT_FULL`.
 6. Find the **lowest free position** in `1..max` and insert the member there (`role='solo'`).
    - If `(team_id, position)` unique violation occurs (rare concurrent insert) → retry from step 4 up to 3 times, then `SERVER_ERROR`.
@@ -552,7 +551,7 @@ Validate on the client (instant feedback) **and** on the server (authoritative) 
 | `game` | one of the two enums | n/a |
 | `date` | one of `EVENT_DATES` | n/a |
 | `slotIndex` | integer 0..5 | n/a |
-| `openToJoiners` | boolean; forced `false` when team is already full | n/a |
+| `openToJoiners` | true while the team has seats remaining; false when full | n/a |
 | `website` (honeypot) | must be empty; if filled, return a fake success `201` without writing anything | n/a |
 
 ### 11.3 "I have a team" form (field order)
@@ -560,7 +559,7 @@ Validate on the client (instant feedback) **and** on the server (authoritative) 
 2. Leader name
 3. Leader phone number
 4. Other team members: a dynamic list of **name-only** inputs; "+ Add member" and "remove" buttons. Number of inputs is capped at `maxTeamSize - 1` (Mafia 10, Prison Escape 8). A live counter shows the current team size against 11 (Mafia) or 9 (Prison Escape).
-5. Checkbox "Let other players join our empty seats", only visible if team size < max, default unchecked.
+5. For non-full teams, show that other players can join until capacity is reached.
 6. Submit: "Confirm booking".
 
 ### 11.4 "Join a team" form
@@ -590,7 +589,7 @@ Validate on the client (instant feedback) **and** on the server (authoritative) 
 | 7 | Slot start time has passed | Card shows "Closed"; server rejects with `SLOT_CLOSED` |
 | 8 | Server runs in UTC | All slot-time logic still uses IST (section 4) |
 | 9 | Team of exactly max size | Slot becomes `full` immediately; checkbox hidden |
-| 10 | Team below max, checkbox unchecked | Slot status `booked`; solo joiners cannot enter |
+| 10 | Existing team below max with legacy closed flag | Slot remains joinable without modifying its booking row |
 | 11 | Solo pool reaches max | Status `full` automatically |
 | 12 | Admin removes a solo member from a full team | Seat freed; status returns to `open`; next joiner takes the lowest free position |
 | 13 | Admin deletes a team | Members cascade-deleted; slot returns to `available` |
@@ -645,11 +644,11 @@ Purpose: organizers see who is coming and fix problems. **Keep it simple.**
 1. Landing shows both games; each link opens the correct themed page.
 2. Each game page shows 2 days × 6 slots with the exact labels from section 4.
 3. Mafia page shows venue C-011 and "up to 11"; Prison Escape shows A-401 and "up to 9".
-4. Path A with valid data creates the booking and shows a 6-character code; the slot becomes `booked` (checkbox off) or `open` (checkbox on) or `full` (team at max).
+4. Path A with valid data creates the booking and shows a 6-character code; the slot becomes `open` until max capacity, then `full`.
 5. Path A is impossible on a non-empty slot (UI blocks, server returns `SLOT_TAKEN`).
 6. Path B on an empty slot creates an open team; the second joiner on that slot is added to the same team; the grid uses capacities of 11 (Mafia) and 9 (Prison Escape).
 7. Mafia fills at exactly 11 joiners; Prison Escape at exactly 9; the next attempt returns `SLOT_FULL`.
-8. A pre-formed team with the "open seats" box ticked accepts solo joiners up to max; with the box unticked it rejects them with `SLOT_CLOSED_TO_JOINERS`.
+8. Every under-capacity pre-formed team accepts solo joiners up to max, including existing bookings with the legacy opt-in flag off.
 9. Duplicate phone in the same game → `PHONE_ALREADY_BOOKED_GAME`; same date+slot across games → `PHONE_TIME_CONFLICT`; same phone retried on the same slot → `alreadyBooked: true`, no duplicate row.
 10. Validation: invalid phone, 1-character name, duplicate member names, too many members, bad date/slot, all rejected with correct messages on both client and server.
 11. Public `/api/slots` response contains no names, phones, codes or team names.
@@ -698,7 +697,7 @@ Purpose: organizers see who is coming and fix problems. **Keep it simple.**
 
 **Defaults the builder should implement (kept configurable):**
 - **Minimum pre-formed team size:** 6 for Mafia and 2 for Prison Escape, including the leader.
-- **Partial teams and solo joiners:** a team below max stays closed to outsiders **unless** the leader ticks "Let other players join our empty seats".
+- **Partial teams and solo joiners:** all teams below max accept joiners until capacity is reached.
 - **Cancellations:** v1 has admin-only cancellation. Student self-cancel (booking code + phone) can be a v2 add-on.
 - **Prison Escape tagline:** the poster has none. "Can you break out?" is a placeholder.
 - **Game name:** poster says "MAFIA"; the site uses "Mafia" (not "Mafia Escape").

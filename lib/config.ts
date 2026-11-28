@@ -46,7 +46,6 @@ export type GameConfig = (typeof GAMES)[GameKey];
 export const RULES = {
   onePhonePerGame: true,        // a phone number may hold only ONE slot per game, but may book BOTH games (one slot in each)
   noPhoneTimeOverlap: true,     // the same phone cannot be in two games at the same date+slot
-  allowPartialTeamsToOpenSeats: true, // show the "open remaining seats" checkbox
 } as const;
 
 export const BOOKING_CODE = {
